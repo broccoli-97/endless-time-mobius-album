@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Endless Time — 莫比乌斯星环影像志</title>
+  <link rel="preload" href="./assets/fonts/CalligraphyScript-Regular.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="preload" href="./assets/fonts/LXGWWenKai-Regular.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 3D WebGL Stage -->
+  <div id="stage-container" aria-label="3D 莫比乌斯环星际相册画布">
+    <canvas id="webgl-canvas"></canvas>
+  </div>
+
+  <!-- Minimal Architectural & Literary HUD -->
+  <header class="hud-header" id="hud-header">
+    <div class="brand-mark">
+      <h1 class="brand-title" lang="en">Endless Time</h1>
+      <p class="brand-subtitle">莫比乌斯星环影像志 · 拖拽漫游星域，轻拨下方刻度唤起旧日吉光</p>
+    </div>
+
+    <nav class="hud-actions" aria-label="场景与配乐控制">
+      <!-- Music Capsule + Playlist Popover -->
+      <div class="music-capsule-wrap">
+        <div class="music-capsule">
+          <button
+            type="button"
+            class="music-toggle-btn"
+            id="btn-music-toggle"
+            aria-pressed="false"
+            title="播放或暂停背景音乐"
+          >
+            <span class="sound-bars" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span id="music-now-title">星夜配乐</span>
+          </button>
+          <button
+            type="button"
+            class="music-menu-btn"
+            id="btn-music-menu"
+            aria-expanded="false"
+            aria-controls="music-popover"
+            aria-label="展开音乐歌单与设置"
+            title="切换曲目或导入音乐"
+          >
+            歌单
+          </button>
+        </div>
+
+        <!-- Music Tracklist & Folder Guide Popover -->
+        <div class="music-popover" id="music-popover" aria-hidden="true">
+          <div class="popover-head">
+            <span class="popover-title">星环配乐匣</span>
+            <label class="popover-import-btn" for="audio-upload-input" tabindex="0" role="button">
+              导入音乐
+            </label>
+            <input type="file" id="audio-upload-input" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a" multiple hidden />
+          </div>
+
+          <ul class="music-track-list" id="music-track-list"></ul>
+
+          <div class="popover-volume-row">
+            <label for="music-volume-slider" class="volume-label">音量</label>
+            <input
+              type="range"
+              id="music-volume-slider"
+              class="volume-slider"
+              min="0"
+              max="1"
+              step="0.02"
+              value="0.68"
+            />
+          </div>
+
+          <div class="popover-curated-tip">
+            <p class="tip-heading">私藏曲目推荐（可自行下载放入 <code>./music/</code> 文件夹）</p>
+            <p class="tip-list">
+              Hans Zimmer《Cornfield Chase》《Time》· Max Richter《On the Nature of Daylight》· 坂本龙一《Aqua》· Ólafur Arnalds《Saman》
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="hud-btn is-active" id="btn-autoflow" aria-pressed="true">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="autoflow-label">星环缓流</span>
+      </button>
+
+      <button type="button" class="hud-btn" id="btn-reset-view">
+        复位视角
+      </button>
+
+      <label class="hud-btn hud-upload-label" for="photo-upload-input" tabindex="0" role="button">
+        导入相片
+      </label>
+      <input
+        type="file"
+        id="photo-upload-input"
+        accept="image/*"
+        multiple
+        hidden
+      />
+    </nav>
+  </header>
+
+  <!-- Right-Side Memory Manuscript (Shown beside the off-center zoomed 3D photo) -->
+  <aside class="memory-manuscript" id="focus-panel" aria-live="polite" aria-hidden="true">
+    <div class="memory-inner">
+      <p class="memory-en-meta" id="focus-en-meta" lang="en">Memory Fragment · I</p>
+
+      <div class="memory-heading-row">
+        <span class="memory-index" id="focus-index">01 / 78</span>
+        <h2 class="memory-title" id="focus-title">雪线之上的静默</h2>
+      </div>
+
+      <!-- Line-by-line gradient reveal prose -->
+      <div class="memory-lines" id="focus-lines"></div>
+
+      <div class="memory-actions">
+        <button type="button" class="memory-nav-btn" id="btn-focus-prev" aria-label="上一张回忆">
+          ← 上一帧
+        </button>
+        <button type="button" class="memory-nav-btn memory-close-btn" id="btn-focus-close" aria-label="合上回忆返回星环">
+          合上回忆 <kbd>Esc</kbd>
+        </button>
+        <button type="button" class="memory-nav-btn" id="btn-focus-next" aria-label="下一张回忆">
+          下一帧 →
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Toaster Readout + Pleated Mobius Scrubber -->
+  <footer class="hud-footer" id="hud-footer">
+    <button
+      type="button"
+      class="active-slice-pill"
+      id="active-slice-pill"
+      title="点击展开这段回忆"
+    >
+      <span class="slice-counter" id="slice-counter">01 / 78</span>
+      <span class="slice-divider" aria-hidden="true"></span>
+      <span class="slice-name" id="slice-name">雪线之上的静默</span>
+      <span class="slice-action-hint">展开回忆</span>
+    </button>
+
+    <div class="scrubber-shell" id="scrubber-shell">
+      <button type="button" class="step-btn" id="btn-step-prev" aria-label="向后转动一格">
+        ‹
+      </button>
+
+      <div
+        class="scrubber-track"
+        id="scrubber-track"
+        role="slider"
+        tabindex="0"
+        aria-label="莫比乌斯环转动进度"
+        aria-valuemin="1"
+        aria-valuemax="78"
+        aria-valuenow="1"
+      >
+        <div class="scrubber-ticks" id="scrubber-ticks" aria-hidden="true"></div>
+        <div class="scrubber-thumb" id="scrubber-thumb" aria-hidden="true">
+          <span class="thumb-needle"></span>
+        </div>
+      </div>
+
+      <button type="button" class="step-btn" id="btn-step-next" aria-label="向前转动一格">
+        ›
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast feedback -->
+  <div class="status-toast" id="status-toast" role="status" aria-live="polite"></div>
+
+  <!-- Local Vendor Libraries, Photo Catalog, Inline Photo Manifest & Music Playlist -->
+  <script src="./vendor/three.global.min.js"></script>
+  <script src="./vendor/gsap.min.js"></script>
+  <script src="./assets/photos-catalog.js"></script>
+  <script src="./assets/photos-inline.js"></script>
+  <script src="./music/playlist.js"></script>
+
+  <!-- Modular Application Scripts -->
+  <script src="./js/photos.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/starfield.js"></script>
+  <script src="./js/postprocess.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

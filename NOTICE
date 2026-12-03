@@ -1,0 +1,47 @@
+Endless Time — 3D Möbius Ring Cosmic Photo Gallery
+Copyright 2026 LiuAn (broccoli-97)
+
+This product's original source code is licensed under the Apache License,
+Version 2.0 (see LICENSE).
+
+===========================================================================
+Third-Party Open-Source Components
+===========================================================================
+
+1. Three.js r162 (vendor/three.global.min.js, vendor/three.module.min.js)
+   Copyright 2010-2023 Three.js Authors
+   License: MIT License
+
+2. LXGW WenKai TC Regular v1.330 (assets/fonts/LXGWWenKai-Regular.ttf)
+   Copyright 2024 The LXGW WenKai Project Authors (LXGW / Fontworks Inc.)
+   License: SIL Open Font License 1.1 (OFL-1.1)
+
+3. Pinyon Script Regular v1.008 (assets/fonts/CalligraphyScript-Regular.ttf)
+   Copyright 2022 The PinyonScript Project Authors (Sorkin Type Co.)
+   License: SIL Open Font License 1.1 (OFL-1.1)
+
+4. Cormorant Garamond Light Italic v4.001 (assets/fonts/CormorantGaramond-Italic.ttf)
+   Copyright 2015 The Cormorant Project Authors (Catharsis Fonts)
+   License: SIL Open Font License 1.1 (OFL-1.1)
+
+5. Built-in Sample Photos (assets/photos/01.jpg - 12.jpg)
+   Source: Lorem Picsum / Unsplash (free-to-use photography)
+
+6. Built-in Ambient Audio (music/*.wav)
+   Public-domain classical compositions (Erik Satie, Claude Debussy) and
+   original royalty-free cosmic ambient synthesis.
+
+===========================================================================
+Proprietary / Non-Open-Source Dependency Notice
+===========================================================================
+
+GSAP (GreenSock Animation Platform) v3.12.5 (vendor/gsap.min.js)
+   Copyright 2024, GreenSock / Webflow. All rights reserved.
+   License: Standard "No Charge" GreenSock License
+   URL: https://gsap.com/standard-license
+
+   IMPORTANT: vendor/gsap.min.js is proprietary software and is NOT licensed
+   under the Apache License 2.0. It is free for personal and commercial web
+   projects subject to GreenSock/Webflow's Standard "No Charge" License terms
+   (copyright header must remain intact; cannot be relicensed as open source;
+   cannot be used to build a competing visual no-code animation builder).

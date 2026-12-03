@@ -1,0 +1,139 @@
+/* ==========================================================================
+   assets/photos-catalog.js
+   Endless Time — Photo Catalog Manifest
+   Edit or auto-generate via skills/mobius-album-installer/scripts/setup_album.py
+   ========================================================================== */
+window.ALBUM_PHOTO_CATALOG = [
+  {
+    file: '01.jpg',
+    enMeta: 'Memory Fragment · I — 4,800m Pass',
+    title: '雪线之上的静默',
+    lines: [
+      '风在海拔四千八百米的垭口突然停住，',
+      '新雪覆满向阳的岩脊，像一封尚未拆封的信。',
+      '那时候觉得山谷很远，时间很慢，',
+      '慢到连呼吸的白雾，都舍不得散去。'
+    ]
+  },
+  {
+    file: '02.jpg',
+    enMeta: 'Memory Fragment · II — Misty Coast',
+    title: '雾海浮木',
+    lines: [
+      '潮水退去之后，海雾把远处的群岛轻轻藏起，',
+      '只留下一截被海盐漂白的旧木横卧在礁石边。',
+      '我们坐在微凉的岸上听浪声往复，',
+      '原来有些重逢，真的像潮汐一样准时。'
+    ]
+  },
+  {
+    file: '03.jpg',
+    enMeta: 'Memory Fragment · III — Pine Overlook',
+    title: '松林与远湾',
+    lines: [
+      '穿过盛夏微湿的冷杉林，视野豁然开朗，',
+      '整片海峡在树梢下方铺成深浅不一的蓝。',
+      '松针的气息混着咸涩的海风吹过来，',
+      '那一刻，所有没说出口的话都变得轻盈。'
+    ]
+  },
+  {
+    file: '04.jpg',
+    enMeta: 'Memory Fragment · IV — Above the Clouds',
+    title: '云端山脊',
+    lines: [
+      '终于登上最后一段嶙峋的碎石山脊，',
+      '大朵积云就在伸手可及的头顶缓缓漂移。',
+      '当年并肩坐着看云影掠过山谷的伙伴们，',
+      '如今散落在各自的城市，却仰望同一片晴空。'
+    ]
+  },
+  {
+    file: '05.jpg',
+    enMeta: 'Memory Fragment · V — Hidden Ravine',
+    title: '幽谷白练',
+    lines: [
+      '未见溪涧，先在深林转角听见轰鸣的水声，',
+      '一道白练从苍翠崖壁间笔直坠入寒潭。',
+      '细碎的水雾打湿了衣领与镜头，',
+      '清冽得让人一瞬间忘掉了整个夏天的燥热。'
+    ]
+  },
+  {
+    file: '06.jpg',
+    enMeta: 'Memory Fragment · VI — Dawn Estuary',
+    title: '薄雾河湾',
+    lines: [
+      '天还没全亮，乳白色的晨雾贴着水面游走，',
+      '曲折的河湾像一条安静流淌的银色丝带。',
+      '四周安静得只剩鞋底踩过草叶的沙沙声，',
+      '仿佛不小心误入了一场尚未醒来的梦。'
+    ]
+  },
+  {
+    file: '07.jpg',
+    enMeta: 'Memory Fragment · VII — Summer Brook',
+    title: '盛夏溪涧',
+    lines: [
+      '浓密的树冠把正午的阳光滤成碎金，',
+      '溪水顺着灰白色的页岩一层层轻快滑落。',
+      '把双脚浸进冰凉溪水里的那个下午，',
+      '蝉鸣很长，长到以为夏天永远不会结束。'
+    ]
+  },
+  {
+    file: '08.jpg',
+    enMeta: 'Memory Fragment · VIII — Golden Hour',
+    title: '逆光金色时刻',
+    lines: [
+      '日落前最后十分钟，光线变得温柔而倾斜，',
+      '旷野与发丝都被镀上一层透明的琥珀色。',
+      '快门按下的瞬间并没有看镜头，',
+      '却留住了记忆里最明亮的一次侧影。'
+    ]
+  },
+  {
+    file: '09.jpg',
+    enMeta: 'Memory Fragment · IX — Old Cabin',
+    title: '旧木屋与单车',
+    lines: [
+      '斑驳的蓝漆木门旁，停着那辆绿色的旧单车，',
+      '门前野草没过脚踝，风里满是松木晒暖的味道。',
+      '不需要赶路的午后总是格外慷慨，',
+      '连木墙上的每一道纹理，都替我们记着光阴。'
+    ]
+  },
+  {
+    file: '10.jpg',
+    enMeta: 'Memory Fragment · X — Southern Breeze',
+    title: '晴空鸡蛋花',
+    lines: [
+      '抬起头时，粉白的花簇正对着晴空盛放，',
+      '花瓣边缘染着一点暖黄，在南风里轻轻晃动。',
+      '有些季节并没有发生什么惊天动地的大事，',
+      '却因为一树花开，在记忆里亮了好多年。'
+    ]
+  },
+  {
+    file: '11.jpg',
+    enMeta: 'Memory Fragment · XI — Quiet Studio',
+    title: '极简桌面秩序',
+    lines: [
+      '拉上百叶窗的午后，漫射光把阴影揉得很淡，',
+      '合上的书册、透明水瓶与银色机身安静排列。',
+      '那些独自伏案、反复打磨心意与念头的时刻，',
+      '回望时，都化作了秩序井然的温柔印记。'
+    ]
+  },
+  {
+    file: '12.jpg',
+    enMeta: 'Memory Fragment · XII — Endless Loop',
+    title: '时间的螺旋',
+    lines: [
+      '顺着螺旋的纹理望向深处那一点温暖光源，',
+      '才发觉过去与此刻并非一条单向远去的直线。',
+      '就像指尖缓缓转动的莫比乌斯星环——',
+      '走得再远，每一次回眸，依然与最初的自己重逢。'
+    ]
+  }
+];

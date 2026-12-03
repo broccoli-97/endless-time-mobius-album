@@ -1,0 +1,14 @@
+{
+  "name": "endless-time-mobius-album",
+  "version": "1.0.0",
+  "description": "3D Mobius Ring Cosmic Photo Gallery inspired by 'endless time'",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/broccoli-97/endless-time-mobius-album.git"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "setup": "python3 skills/mobius-album-installer/scripts/setup_album.py"
+  }
+}

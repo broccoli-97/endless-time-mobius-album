@@ -1,0 +1,17 @@
+# OS metadata
+.DS_Store
+._*
+Thumbs.db
+
+# Dependencies & Python caches
+node_modules/
+__pycache__/
+*.py[cod]
+
+# Local server runtime artifacts
+.album-server.log
+.album-server.pid
+
+# Environment files
+.env
+.env.*
