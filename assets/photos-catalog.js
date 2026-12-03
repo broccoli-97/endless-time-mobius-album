@@ -5,7 +5,9 @@
    ========================================================================== */
 window.ALBUM_PHOTO_CATALOG = [
   {
+    id: 'sha256:d625aa17fca48e016463cc0b',
     file: '01.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · I — 4,800m Pass',
     title: '雪线之上的静默',
     lines: [
@@ -16,7 +18,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:aa1e3083928ec322e2685963',
     file: '02.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · II — Misty Coast',
     title: '雾海浮木',
     lines: [
@@ -27,7 +31,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:b0f336d0915ca66402732afb',
     file: '03.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · III — Pine Overlook',
     title: '松林与远湾',
     lines: [
@@ -38,7 +44,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:1275a3b3e57403aba674b145',
     file: '04.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · IV — Above the Clouds',
     title: '云端山脊',
     lines: [
@@ -49,7 +57,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:085992e93f29b375b28197bb',
     file: '05.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · V — Hidden Ravine',
     title: '幽谷白练',
     lines: [
@@ -60,7 +70,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:bc828752686bdf10f4678794',
     file: '06.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · VI — Dawn Estuary',
     title: '薄雾河湾',
     lines: [
@@ -71,7 +83,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:c512de6e5b88e0804ce730c4',
     file: '07.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · VII — Summer Brook',
     title: '盛夏溪涧',
     lines: [
@@ -82,7 +96,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:f4ba649fe2873965c124506a',
     file: '08.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · VIII — Golden Hour',
     title: '逆光金色时刻',
     lines: [
@@ -93,7 +109,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:096c422317b3c6c5efc4192e',
     file: '09.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · IX — Old Cabin',
     title: '旧木屋与单车',
     lines: [
@@ -104,7 +122,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:d1557162e3b1d3d5f877ec67',
     file: '10.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · X — Southern Breeze',
     title: '晴空鸡蛋花',
     lines: [
@@ -115,7 +135,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:8e771599ad64fb39735abf8c',
     file: '11.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · XI — Quiet Studio',
     title: '极简桌面秩序',
     lines: [
@@ -126,7 +148,9 @@ window.ALBUM_PHOTO_CATALOG = [
     ]
   },
   {
+    id: 'sha256:f1397e32630fc9d4608f0619',
     file: '12.jpg',
+    capturedAt: null,
     enMeta: 'Memory Fragment · XII — Endless Loop',
     title: '时间的螺旋',
     lines: [

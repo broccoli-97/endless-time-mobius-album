@@ -43,6 +43,13 @@
   const autoFlowLabel = document.getElementById('autoflow-label');
   const btnResetView = document.getElementById('btn-reset-view');
   const photoUploadInput = document.getElementById('photo-upload-input');
+  const folderUploadInput = document.getElementById('folder-upload-input');
+  const btnAlbumMenu = document.getElementById('btn-album-menu');
+  const albumPopover = document.getElementById('album-popover');
+  const notesCountBadge = document.getElementById('notes-count-badge');
+  const notesStorageStatusEl = document.getElementById('notes-storage-status');
+  const btnNotesExport = document.getElementById('btn-notes-export');
+  const notesImportInput = document.getElementById('notes-import-input');
 
   const btnMusicToggle = document.getElementById('btn-music-toggle');
   const btnMusicMenu = document.getElementById('btn-music-menu');
@@ -64,9 +71,15 @@
   const btnStepNext = document.getElementById('btn-step-next');
 
   const focusPanel = document.getElementById('focus-panel');
+  const focusInnerEl = document.getElementById('focus-inner');
   const focusEnMetaEl = document.getElementById('focus-en-meta');
+  const btnFocusEdit = document.getElementById('btn-focus-edit');
+  const btnFocusEditDone = document.getElementById('btn-focus-edit-done');
+  const focusSaveStateEl = document.getElementById('focus-save-state');
   const focusIndexEl = document.getElementById('focus-index');
   const focusTitleEl = document.getElementById('focus-title');
+  const focusCapturedRowEl = document.getElementById('focus-captured-row');
+  const focusCapturedAtEl = document.getElementById('focus-captured-at');
   const focusLinesEl = document.getElementById('focus-lines');
   const btnFocusPrev = document.getElementById('btn-focus-prev');
   const btnFocusNext = document.getElementById('btn-focus-next');
@@ -361,8 +374,268 @@
   const _pointerNDC = new THREE.Vector2();
 
   // --------------------------------------------------------------------------
-  // HUD Readout, Scrubber & Line-by-Line Poetic Memory Sequencer
+  // HUD Readout, Scrubber, Capture Timestamp & Unobtrusive Inline Note Editor
   // --------------------------------------------------------------------------
+  let isEditingNote = false;
+  let isComposingIME = false;
+  let noteSaveTimer = null;
+  let noteSaveFadeTimer = null;
+  let pendingSaveEntry = null;
+  let pendingSavePayload = null;
+
+  function getEntryDisplayLabel(entry) {
+    if (!entry) return '未命名光影';
+    if (entry.title && entry.title.trim()) return entry.title.trim();
+    if (Array.isArray(entry.lines) && entry.lines.length > 0) {
+      const first = entry.lines[0].trim();
+      if (first) return first.length > 22 ? `${first.slice(0, 22)}…` : first;
+    }
+    if (entry.capturedAt && window.AlbumExif) {
+      const formatted = window.AlbumExif.formatCapturedAt(entry.capturedAt);
+      if (formatted) return formatted.shortDate;
+    }
+    if (entry.sourceName) return entry.sourceName;
+    return '未命名光影';
+  }
+
+  function hasEntryBodyText(entry) {
+    return Boolean(entry && Array.isArray(entry.lines) && entry.lines.some((l) => l.trim().length > 0));
+  }
+
+  function hasEntryAnyText(entry) {
+    return Boolean(entry && ((entry.title && entry.title.trim().length > 0) || hasEntryBodyText(entry)));
+  }
+
+  function refreshNotesPopoverStatus() {
+    if (!window.AlbumNotes || !notesStorageStatusEl || !notesCountBadge) return;
+    const info = window.AlbumNotes.getStatusInfo();
+    notesCountBadge.textContent = `${info.noteCount} 条手记`;
+    if (info.storageMode === 'file') {
+      notesStorageStatusEl.innerHTML = `实时同步至 <code>${info.storagePath}</code>`;
+    } else {
+      notesStorageStatusEl.textContent = '实时暂存于当前浏览器（可随时导出 .json 迁移）';
+    }
+  }
+
+  function extractTitleFromEditable(el) {
+    if (!el) return '';
+    return String(el.textContent || '')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[\r\n]+/g, ' ')
+      .trim();
+  }
+
+  function extractLinesFromEditable(el) {
+    if (!el) return [];
+    const raw = typeof el.innerText === 'string' ? el.innerText : el.textContent || '';
+    return raw
+      .replace(/\u00A0/g, ' ')
+      .split('\n')
+      .map((line) => line.replace(/\r/g, '').trimEnd())
+      .filter((line) => line.trim().length > 0);
+  }
+
+  function syncEditableEmptyStates() {
+    const titleEmpty = !isComposingIME && extractTitleFromEditable(focusTitleEl).length === 0;
+    const linesEmpty = !isComposingIME && extractLinesFromEditable(focusLinesEl).length === 0;
+    focusTitleEl.classList.toggle('is-empty', titleEmpty);
+    focusLinesEl.classList.toggle('is-empty', linesEmpty);
+  }
+
+  function placeCaretAtEnd(el) {
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    try {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (_err) {
+      // ignore selection error
+    }
+  }
+
+  function placeCaretAtPoint(clientX, clientY, fallbackEl) {
+    if (!fallbackEl) return;
+    fallbackEl.focus({ preventScroll: true });
+    if (typeof clientX !== 'number' || typeof clientY !== 'number') {
+      placeCaretAtEnd(fallbackEl);
+      return;
+    }
+    try {
+      let range = null;
+      if (document.caretRangeFromPoint) {
+        range = document.caretRangeFromPoint(clientX, clientY);
+      } else if (document.caretPositionFromPoint) {
+        const pos = document.caretPositionFromPoint(clientX, clientY);
+        if (pos && pos.offsetNode) {
+          range = document.createRange();
+          range.setStart(pos.offsetNode, pos.offset);
+          range.collapse(true);
+        }
+      }
+      if (range && fallbackEl.contains(range.startContainer)) {
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+          return;
+        }
+      }
+    } catch (_err) {
+      // fallback below
+    }
+    placeCaretAtEnd(fallbackEl);
+  }
+
+  function insertPlainTextAtCaret(text) {
+    if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {
+      document.execCommand('insertText', false, text);
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const node = document.createTextNode(text);
+    range.insertNode(node);
+    range.setStartAfter(node);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  function setSaveStateLabel(text, isSaved) {
+    if (!focusSaveStateEl) return;
+    clearTimeout(noteSaveFadeTimer);
+    focusSaveStateEl.textContent = text;
+    focusSaveStateEl.classList.toggle('is-saved', Boolean(isSaved));
+    focusSaveStateEl.classList.add('is-visible');
+    if (isSaved) {
+      noteSaveFadeTimer = setTimeout(() => {
+        focusSaveStateEl.classList.remove('is-visible');
+      }, 2200);
+    }
+  }
+
+  async function commitNoteSave(entry, payload) {
+    if (!entry || !window.AlbumNotes) return;
+    const result = await window.AlbumNotes.saveNote(entry, payload);
+    refreshNotesPopoverStatus();
+    if (isEditingNote && focusedIndex !== -1 && albumEntries[cards[focusedIndex].photoIndex] === entry) {
+      setSaveStateLabel(
+        result.savedTo === 'file' ? '已保存' : '已暂存',
+        true
+      );
+    }
+  }
+
+  function flushRealtimeSave() {
+    if (noteSaveTimer) {
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = null;
+    }
+    if (pendingSaveEntry && pendingSavePayload) {
+      const entryToSave = pendingSaveEntry;
+      const payloadToSave = pendingSavePayload;
+      pendingSaveEntry = null;
+      pendingSavePayload = null;
+      commitNoteSave(entryToSave, payloadToSave);
+    }
+  }
+
+  function scheduleRealtimeSave() {
+    if (!isEditingNote || focusedIndex === -1 || !albumEntries.length) return;
+    const entry = albumEntries[cards[focusedIndex].photoIndex];
+    if (!entry) return;
+
+    syncEditableEmptyStates();
+
+    const nextTitle = extractTitleFromEditable(focusTitleEl);
+    const nextLines = extractLinesFromEditable(focusLinesEl);
+
+    // Update live in-memory entry immediately so HUD & ring stay in sync
+    entry.title = nextTitle;
+    entry.lines = nextLines;
+    updateActiveReadout(activeFrontIndex, true);
+
+    pendingSaveEntry = entry;
+    pendingSavePayload = { title: nextTitle, lines: nextLines };
+    setSaveStateLabel('保存中…', false);
+
+    clearTimeout(noteSaveTimer);
+    noteSaveTimer = setTimeout(() => {
+      flushRealtimeSave();
+    }, 320);
+  }
+
+  function enterNoteEditMode(focusTarget, pointerEvent) {
+    if (focusedIndex === -1 || !albumEntries.length || isEditingNote) return;
+    const entry = albumEntries[cards[focusedIndex].photoIndex];
+    if (!entry) return;
+
+    isEditingNote = true;
+    focusPanel.classList.add('is-editing');
+    focusPanel.classList.remove('is-empty-note');
+
+    btnFocusEdit.hidden = true;
+    btnFocusEditDone.hidden = false;
+    focusSaveStateEl.classList.remove('is-visible');
+    focusSaveStateEl.textContent = '';
+
+    // Turn existing typography directly editable in place (zero box, zero shift)
+    focusTitleEl.hidden = false;
+    focusTitleEl.contentEditable = 'true';
+    focusTitleEl.setAttribute('role', 'textbox');
+    focusTitleEl.setAttribute('aria-label', '相片标题');
+
+    focusLinesEl.contentEditable = 'true';
+    focusLinesEl.setAttribute('role', 'textbox');
+    focusLinesEl.setAttribute('aria-multiline', 'true');
+    focusLinesEl.setAttribute('aria-label', '相片文字说明');
+
+    syncEditableEmptyStates();
+
+    const targetEl = focusTarget === 'title' ? focusTitleEl : focusLinesEl;
+    const clickX = pointerEvent ? pointerEvent.clientX : null;
+    const clickY = pointerEvent ? pointerEvent.clientY : null;
+
+    requestAnimationFrame(() => {
+      if (clickX !== null && clickY !== null && !targetEl.classList.contains('is-empty')) {
+        placeCaretAtPoint(clickX, clickY, targetEl);
+      } else {
+        placeCaretAtEnd(targetEl);
+      }
+    });
+  }
+
+  function exitNoteEditMode(skipRepopulate) {
+    if (!isEditingNote) return;
+    flushRealtimeSave();
+    isEditingNote = false;
+    isComposingIME = false;
+
+    focusPanel.classList.remove('is-editing');
+    btnFocusEditDone.hidden = true;
+    focusSaveStateEl.classList.remove('is-visible');
+
+    focusTitleEl.removeAttribute('contenteditable');
+    focusTitleEl.removeAttribute('role');
+    focusTitleEl.removeAttribute('aria-label');
+
+    focusLinesEl.removeAttribute('contenteditable');
+    focusLinesEl.removeAttribute('role');
+    focusLinesEl.removeAttribute('aria-multiline');
+    focusLinesEl.removeAttribute('aria-label');
+
+    if (!skipRepopulate && focusedIndex !== -1) {
+      populateFocusHUD(focusedIndex, { instant: true });
+    }
+  }
+
   function updateActiveReadout(idx, force) {
     if (idx === activeFrontIndex && !force) return;
     activeFrontIndex = idx;
@@ -374,38 +647,83 @@
 
     if (albumEntries.length > 0) {
       const entry = albumEntries[cards[idx].photoIndex];
-      sliceNameEl.textContent = entry.title;
+      sliceNameEl.textContent = getEntryDisplayLabel(entry);
     }
   }
 
   let revealRafId = 0;
-  function populateFocusHUD(idx) {
+  function populateFocusHUD(idx, options) {
+    const instant = Boolean(options && options.instant);
     const humanIdx = String(idx + 1).padStart(2, '0');
     const totalStr = String(SLICE_COUNT).padStart(2, '0');
     focusIndexEl.textContent = `${humanIdx} / ${totalStr}`;
 
+    focusPanel.classList.remove('is-editing');
+    btnFocusEditDone.hidden = true;
+    focusSaveStateEl.classList.remove('is-visible');
+    focusTitleEl.removeAttribute('contenteditable');
+    focusLinesEl.removeAttribute('contenteditable');
+
     // Reset reveal class so switching photos replays the line-by-line emergence
-    focusPanel.classList.remove('is-revealed');
+    focusPanel.classList.toggle('is-instant', instant);
+    if (!instant) {
+      focusPanel.classList.remove('is-revealed');
+    }
     cancelAnimationFrame(revealRafId);
 
     if (albumEntries.length > 0) {
       const entry = albumEntries[cards[idx].photoIndex];
       focusEnMetaEl.textContent = entry.enMeta || `Memory Fragment · No. ${humanIdx}`;
-      focusTitleEl.textContent = entry.title;
+
+      const hasTitle = Boolean(entry.title && entry.title.trim().length > 0);
+      const lines = Array.isArray(entry.lines) ? entry.lines.filter((l) => l.trim().length > 0) : [];
+      const hasBody = lines.length > 0;
+      const hasAny = hasTitle || hasBody;
+
+      focusTitleEl.textContent = hasTitle ? entry.title : '';
+      focusTitleEl.hidden = !hasTitle;
+      focusTitleEl.classList.toggle('is-empty', !hasTitle);
+
+      // Capture time — strictly shown only when recorded in photo metadata
+      const capturedInfo =
+        entry.capturedAt && window.AlbumExif
+          ? window.AlbumExif.formatCapturedAt(entry.capturedAt)
+          : null;
+      if (capturedInfo) {
+        focusCapturedAtEl.textContent = capturedInfo.display;
+        focusCapturedAtEl.setAttribute('datetime', capturedInfo.iso);
+        focusCapturedAtEl.title = `拍摄于 ${capturedInfo.full}`;
+        focusCapturedRowEl.hidden = false;
+      } else {
+        focusCapturedAtEl.textContent = '';
+        focusCapturedAtEl.removeAttribute('datetime');
+        focusCapturedAtEl.removeAttribute('title');
+        focusCapturedRowEl.hidden = true;
+      }
 
       focusLinesEl.innerHTML = '';
-      const lines = Array.isArray(entry.lines) ? entry.lines : [];
-      lines.forEach((lineText, lineIdx) => {
-        const p = document.createElement('p');
-        p.className = 'memory-line';
-        const delayMs = 220 + lineIdx * 230;
-        p.style.setProperty('--line-delay', `${delayMs}ms`);
-        p.textContent = lineText;
-        focusLinesEl.appendChild(p);
-      });
+      if (hasBody) {
+        lines.forEach((lineText, lineIdx) => {
+          const p = document.createElement('p');
+          p.className = 'memory-line';
+          const delayMs = 220 + lineIdx * 230;
+          p.style.setProperty('--line-delay', `${delayMs}ms`);
+          p.textContent = lineText;
+          focusLinesEl.appendChild(p);
+        });
+      }
+      focusLinesEl.classList.toggle('is-empty', !hasBody);
 
-      const actionsDelay = 240 + lines.length * 230;
+      focusPanel.classList.toggle('is-empty-note', !hasAny);
+      btnFocusEdit.hidden = !hasAny;
+
+      const actionsDelay = hasBody ? 240 + lines.length * 230 : 320;
       focusPanel.style.setProperty('--actions-delay', `${actionsDelay}ms`);
+    }
+
+    if (instant) {
+      focusPanel.classList.add('is-revealed');
+      return;
     }
 
     // Trigger CSS transition cleanly after layout flush
@@ -456,6 +774,9 @@
   // --------------------------------------------------------------------------
   function focusCard(index) {
     if (index < 0 || index >= SLICE_COUNT) return;
+    if (isEditingNote) {
+      exitNoteEditMode(true);
+    }
 
     if (focusedIndex !== -1 && focusedIndex !== index) {
       const prevCard = cards[focusedIndex];
@@ -510,6 +831,9 @@
 
   function closeFocus() {
     if (focusedIndex === -1) return;
+    if (isEditingNote) {
+      exitNoteEditMode(true);
+    }
 
     const closingIdx = focusedIndex;
     const card = cards[closingIdx];
@@ -671,6 +995,10 @@
     if (wasTap) {
       updatePointerNDC(e.clientX, e.clientY);
       if (focusedIndex !== -1) {
+        if (isEditingNote) {
+          exitNoteEditMode(false);
+          return;
+        }
         _raycaster.setFromCamera(_pointerNDC, camera);
         const hitFocused = _raycaster.intersectObject(cards[focusedIndex].mesh, false);
         if (hitFocused.length === 0) {
@@ -822,6 +1150,154 @@
   btnFocusNext.addEventListener('click', () => stepRingBySlices(1, true));
   btnFocusClose.addEventListener('click', () => closeFocus());
 
+  // Unobtrusive in-place editing triggers on the right-side memory manuscript
+  btnFocusEdit.addEventListener('click', (e) => {
+    e.stopPropagation();
+    enterNoteEditMode('body');
+  });
+
+  btnFocusEditDone.addEventListener('click', (e) => {
+    e.stopPropagation();
+    exitNoteEditMode(false);
+  });
+
+  // Empty custom photo: clicking anywhere on the right content area immediately starts writing in place
+  focusInnerEl.addEventListener('click', (e) => {
+    if (isEditingNote || focusedIndex === -1 || !albumEntries.length) return;
+    if (e.target.closest('.memory-actions') || e.target.closest('button')) return;
+
+    const entry = albumEntries[cards[focusedIndex].photoIndex];
+    if (!entry) return;
+
+    if (!hasEntryAnyText(entry)) {
+      enterNoteEditMode('body');
+    } else if (!hasEntryBodyText(entry) && e.target.closest('#focus-lines')) {
+      enterNoteEditMode('body');
+    }
+  });
+
+  // Existing text: double-clicking title or prose enters in-place edit right at the clicked word
+  focusTitleEl.addEventListener('dblclick', (e) => {
+    if (isEditingNote || focusedIndex === -1) return;
+    e.stopPropagation();
+    enterNoteEditMode('title', e);
+  });
+
+  focusLinesEl.addEventListener('dblclick', (e) => {
+    if (isEditingNote || focusedIndex === -1) return;
+    e.stopPropagation();
+    enterNoteEditMode('body', e);
+  });
+
+  // IME-safe plain-text real-time saving directly on contenteditable title & body
+  function bindInPlaceEditable(el, isMultiline) {
+    el.addEventListener('compositionstart', () => {
+      isComposingIME = true;
+      el.classList.remove('is-empty');
+    });
+    el.addEventListener('compositionend', () => {
+      isComposingIME = false;
+      scheduleRealtimeSave();
+    });
+    el.addEventListener('input', () => {
+      if (!isEditingNote) return;
+      if (!isComposingIME) {
+        scheduleRealtimeSave();
+      }
+    });
+    el.addEventListener('paste', (e) => {
+      if (!isEditingNote) return;
+      e.preventDefault();
+      const raw = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+      const clean = isMultiline ? raw.replace(/\r\n?/g, '\n') : raw.replace(/[\r\n]+/g, ' ');
+      insertPlainTextAtCaret(clean);
+      scheduleRealtimeSave();
+    });
+    el.addEventListener('blur', () => {
+      if (!isEditingNote) return;
+      flushRealtimeSave();
+    });
+    el.addEventListener('keydown', (e) => {
+      if (!isEditingNote) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        exitNoteEditMode(false);
+      } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        exitNoteEditMode(false);
+      } else if (!isMultiline && e.key === 'Enter' && !isComposingIME) {
+        e.preventDefault();
+        placeCaretAtEnd(focusLinesEl);
+      }
+    });
+  }
+
+  bindInPlaceEditable(focusTitleEl, false);
+  bindInPlaceEditable(focusLinesEl, true);
+
+  window.addEventListener('pagehide', flushRealtimeSave);
+  window.addEventListener('beforeunload', flushRealtimeSave);
+
+  // Album / Notes Popover (Folder Upload + Portable JSON Export/Import)
+  let isAlbumPopoverOpen = false;
+  function setAlbumPopoverOpen(open) {
+    isAlbumPopoverOpen = open;
+    albumPopover.classList.toggle('is-open', open);
+    albumPopover.setAttribute('aria-hidden', String(!open));
+    btnAlbumMenu.setAttribute('aria-expanded', String(open));
+    if (open) {
+      refreshNotesPopoverStatus();
+    }
+  }
+
+  btnAlbumMenu.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setAlbumPopoverOpen(!isAlbumPopoverOpen);
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (
+      isAlbumPopoverOpen &&
+      !albumPopover.contains(e.target) &&
+      e.target !== btnAlbumMenu
+    ) {
+      setAlbumPopoverOpen(false);
+    }
+  });
+
+  btnNotesExport.addEventListener('click', () => {
+    if (!window.AlbumNotes) return;
+    flushRealtimeSave();
+    const count = window.AlbumNotes.exportToFile();
+    setAlbumPopoverOpen(false);
+    showToast(
+      count > 0
+        ? `已导出 ${count} 条回忆手记（album-notes.json）`
+        : '已导出手记文件（album-notes.json）'
+    );
+  });
+
+  notesImportInput.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file || !window.AlbumNotes) return;
+    try {
+      const res = await window.AlbumNotes.importFromFile(file);
+      window.AlbumNotes.applyNotesToEntries(albumEntries);
+      refreshNotesPopoverStatus();
+      updateActiveReadout(activeFrontIndex, true);
+      if (focusedIndex !== -1) {
+        populateFocusHUD(focusedIndex, { instant: true });
+      }
+      setAlbumPopoverOpen(false);
+      showToast(`已导入并关联 ${res.importedCount} 条回忆手记`);
+    } catch (_err) {
+      showToast('手记文件格式无效，请选择导出的 album-notes.json');
+    } finally {
+      notesImportInput.value = '';
+    }
+  });
+
   function refreshAutoFlowButtonText(holding) {
     if (!ringState.isAutoFlow) {
       btnAutoFlow.classList.remove('is-active', 'is-holding');
@@ -852,21 +1328,39 @@
     camState.targetDistance = DEFAULT_CAM.distance;
   });
 
-  photoUploadInput.addEventListener('change', async (e) => {
-    const files = e.target.files;
+  async function handleCustomPhotoSelection(files, inputEl) {
     if (!files || !files.length) return;
     try {
-      showToast('正在将相片装裱至莫比乌斯星环…');
+      flushRealtimeSave();
+      if (isEditingNote) exitNoteEditMode(true);
+      setAlbumPopoverOpen(false);
+      showToast('正在读取相片并装裱至莫比乌斯星环…');
       const customEntries = await window.AlbumPhotos.loadUserFiles(files, renderer);
       if (customEntries && customEntries.length > 0) {
         applyAlbumToCards(customEntries);
-        showToast(`已载入 ${customEntries.length} 张相片并铺满 ${SLICE_COUNT} 帧星环切片`);
+        refreshNotesPopoverStatus();
+        const datedCount = customEntries.filter((it) => Boolean(it.capturedAt)).length;
+        const matchedNotes = customEntries.filter((it) => it.hasSavedNote).length;
+        let msg = `已载入 ${customEntries.length} 张相片`;
+        if (datedCount > 0) msg += `（识别 ${datedCount} 张拍摄时间）`;
+        if (matchedNotes > 0) msg += `，已自动关联 ${matchedNotes} 条既有手记`;
+        showToast(msg);
+      } else {
+        showToast('未找到可读的图片文件');
       }
     } catch (_err) {
       showToast('相片读取失败，请检查文件格式是否为图片');
     } finally {
-      photoUploadInput.value = '';
+      inputEl.value = '';
     }
+  }
+
+  photoUploadInput.addEventListener('change', (e) => {
+    handleCustomPhotoSelection(e.target.files, photoUploadInput);
+  });
+
+  folderUploadInput.addEventListener('change', (e) => {
+    handleCustomPhotoSelection(e.target.files, folderUploadInput);
   });
 
   document.querySelectorAll('[role="button"][tabindex="0"]').forEach((labelEl) => {
@@ -879,11 +1373,38 @@
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (
+      e.target &&
+      (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)
+    ) {
+      return;
+    }
 
-    if (e.key === 'Escape' && focusedIndex !== -1) {
+    if (e.key === 'Escape') {
+      if (isAlbumPopoverOpen) {
+        e.preventDefault();
+        setAlbumPopoverOpen(false);
+        return;
+      }
+      if (isEditingNote) {
+        e.preventDefault();
+        exitNoteEditMode(false);
+        return;
+      }
+      if (focusedIndex !== -1) {
+        e.preventDefault();
+        closeFocus();
+      }
+    } else if (
+      (e.key === 'e' || e.key === 'E') &&
+      focusedIndex !== -1 &&
+      !isEditingNote &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
       e.preventDefault();
-      closeFocus();
+      enterNoteEditMode('body');
     } else if (e.key === 'ArrowRight') {
       if (document.activeElement === scrubberTrack) return;
       e.preventDefault();
@@ -1202,8 +1723,13 @@
   // --------------------------------------------------------------------------
   (async function init() {
     try {
+      if (window.AlbumNotes) {
+        await window.AlbumNotes.init();
+        refreshNotesPopoverStatus();
+      }
       const defaultEntries = await window.AlbumPhotos.loadDefaultAlbum(renderer);
       applyAlbumToCards(defaultEntries);
+      refreshNotesPopoverStatus();
     } catch (err) {
       console.error('Photo initialization warning:', err);
     }

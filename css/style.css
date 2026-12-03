@@ -196,6 +196,9 @@ body {
 .music-toggle-btn:focus-visible,
 .music-menu-btn:focus-visible,
 .popover-import-btn:focus-visible,
+.album-popover-item:focus-visible,
+.memory-edit-whisper:focus-visible,
+.memory-done-whisper:focus-visible,
 .step-btn:focus-visible,
 .active-slice-pill:focus-visible,
 .memory-nav-btn:focus-visible,
@@ -238,9 +241,10 @@ body {
 }
 
 /* ==========================================================================
-   Music Capsule & Tracklist Popover
+   Music & Album/Notes Capsules & Popovers
    ========================================================================== */
-.music-capsule-wrap {
+.music-capsule-wrap,
+.album-capsule-wrap {
   position: relative;
 }
 
@@ -519,6 +523,64 @@ body {
   color: var(--ink-tertiary);
 }
 
+.notes-count-badge {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-star);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(230, 193, 122, 0.12);
+  border: 1px solid rgba(230, 193, 122, 0.24);
+}
+
+.album-popover-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.album-popover-item {
+  width: 100%;
+  appearance: none;
+  border: 1px solid transparent;
+  background: rgba(244, 241, 234, 0.03);
+  color: var(--ink-primary);
+  font-family: var(--font-kai);
+  text-align: start;
+  padding: 9px 11px;
+  border-radius: 11px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color var(--dur-ui) var(--ease-fluid),
+              border-color var(--dur-ui) var(--ease-fluid),
+              transform var(--dur-press) var(--ease-fluid);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .album-popover-item:hover {
+    background: rgba(244, 241, 234, 0.085);
+    border-color: var(--border-subtle);
+  }
+}
+
+.album-popover-item:active {
+  transform: scale(0.98);
+}
+
+.album-item-title {
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--ink-primary);
+}
+
+.album-item-desc {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
 /* ==========================================================================
    Right-Side Memory Manuscript (Off-Center Zoom + Line-by-Line Mist Emergence)
    ========================================================================== */
@@ -546,6 +608,21 @@ body.is-photo-focused .memory-manuscript {
   padding: 24px 28px;
 }
 
+.memory-manuscript.is-empty-note:not(.is-editing) .memory-inner {
+  cursor: text;
+}
+
+.memory-manuscript.is-empty-note:not(.is-editing) .memory-actions {
+  cursor: default;
+}
+
+.memory-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
 .memory-en-meta {
   font-family: var(--font-script);
   font-size: 1.65rem;
@@ -560,6 +637,100 @@ body.is-photo-focused .memory-manuscript {
 body.is-photo-focused .memory-manuscript.is-revealed .memory-en-meta {
   opacity: 0.92;
   transform: translate3d(0, 0, 0);
+}
+
+.memory-edit-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.memory-save-state {
+  font-family: var(--font-kai);
+  font-size: 0.74rem;
+  line-height: 1;
+  color: var(--ink-tertiary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-fluid), color 280ms var(--ease-fluid);
+}
+
+.memory-save-state.is-visible {
+  opacity: 0.85;
+}
+
+.memory-save-state.is-saved {
+  color: rgba(230, 193, 122, 0.76);
+}
+
+/* Whisper-quiet edit / done triggers in the same top-right slot (zero layout shift) */
+.memory-edit-whisper,
+.memory-done-whisper {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-kai);
+  font-size: 0.78rem;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  user-select: none;
+  transition: opacity 320ms var(--ease-fluid),
+              color var(--dur-ui) var(--ease-fluid),
+              background-color var(--dur-ui) var(--ease-fluid),
+              border-color var(--dur-ui) var(--ease-fluid),
+              transform 320ms var(--ease-fluid);
+}
+
+.memory-edit-whisper {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, 2px, 0);
+}
+
+.memory-done-whisper {
+  color: rgba(230, 193, 122, 0.82);
+  opacity: 0.82;
+}
+
+.memory-edit-whisper[hidden],
+.memory-done-whisper[hidden] {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.is-photo-focused .memory-manuscript.is-revealed:not(.is-editing):not(.is-empty-note):hover .memory-edit-whisper,
+  body.is-photo-focused .memory-manuscript.is-revealed:not(.is-editing):not(.is-empty-note):focus-within .memory-edit-whisper {
+    opacity: 0.48;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+  }
+
+  body.is-photo-focused .memory-manuscript.is-revealed:not(.is-editing) .memory-edit-whisper:hover,
+  body.is-photo-focused .memory-manuscript.is-revealed:not(.is-editing) .memory-edit-whisper:focus-visible,
+  .memory-done-whisper:hover,
+  .memory-done-whisper:focus-visible {
+    opacity: 1;
+    color: var(--accent-star);
+    background: rgba(230, 193, 122, 0.08);
+    border-color: rgba(230, 193, 122, 0.22);
+  }
+}
+
+@media (hover: none) {
+  body.is-photo-focused .memory-manuscript.is-revealed:not(.is-editing):not(.is-empty-note) .memory-edit-whisper {
+    opacity: 0.42;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 .memory-heading-row {
@@ -588,6 +759,7 @@ body.is-photo-focused .memory-manuscript.is-revealed .memory-heading-row {
 }
 
 .memory-title {
+  position: relative;
   font-family: var(--font-kai);
   font-weight: 400;
   font-size: clamp(1.55rem, 2.4vw, 2.05rem);
@@ -595,22 +767,102 @@ body.is-photo-focused .memory-manuscript.is-revealed .memory-heading-row {
   letter-spacing: -0.01em;
   color: var(--ink-primary);
   text-wrap: balance;
+  min-width: 0;
+  outline: none;
+  caret-color: var(--accent-star);
 }
 
-/* Poetic Lines: Sequential Left-to-Right Ink Mist Gradient Sweep + Gentle Float */
+.memory-title[hidden] {
+  display: none;
+}
+
+.memory-title[contenteditable="true"] {
+  cursor: text;
+  min-width: 7ch;
+  min-height: 1.25em;
+  text-wrap: normal;
+}
+
+.memory-title[contenteditable="true"].is-empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--ink-tertiary);
+  pointer-events: none;
+}
+
+/* EXIF Capture Timestamp — Editorial Tabular Readout (hidden completely if absent) */
+.memory-captured-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition: opacity 580ms var(--ease-fluid) 165ms,
+              transform 580ms var(--ease-fluid) 165ms;
+}
+
+.memory-captured-row[hidden] {
+  display: none;
+}
+
+body.is-photo-focused .memory-manuscript.is-revealed .memory-captured-row {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.memory-captured-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-en-italic);
+  font-style: italic;
+  font-size: 0.9rem;
+  letter-spacing: 0.055em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 241, 234, 0.54);
+}
+
+.memory-captured-at::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(230, 193, 122, 0.65), rgba(230, 193, 122, 0.14));
+}
+
+/* Poetic Lines: Sequential Left-to-Right Ink Mist Gradient Sweep + True Zero-Shift In-Place Editing */
 .memory-lines {
+  position: relative;
   margin-top: 22px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   max-width: 46ch;
-}
-
-.memory-line {
   font-family: var(--font-kai);
   font-size: 1.08rem;
   line-height: 1.75;
   color: rgba(244, 241, 234, 0.88);
+  outline: none;
+  caret-color: var(--accent-star);
+  border-left: 1px solid transparent;
+  margin-left: -15px;
+  padding-left: 14px;
+  transition: border-color 280ms var(--ease-fluid);
+}
+
+.memory-lines > p,
+.memory-lines > div {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.memory-line {
   text-wrap: pretty;
   opacity: 0;
   transform: translate3d(0, 12px, 0);
@@ -631,6 +883,78 @@ body.is-photo-focused .memory-manuscript.is-revealed .memory-line {
   transform: translate3d(0, 0, 0);
   -webkit-mask-position: 0% 0%;
   mask-position: 0% 0%;
+}
+
+/* True in-place editing: zero box, zero jump, ultra-subtle margin hairline */
+.memory-manuscript.is-editing .memory-lines {
+  cursor: text;
+  min-height: 1.75em;
+  max-height: 44vh;
+  overflow-y: auto;
+  border-left-color: rgba(230, 193, 122, 0.34);
+}
+
+.memory-manuscript.is-editing .memory-line,
+.memory-manuscript.is-editing .memory-lines > * {
+  opacity: 1;
+  transform: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+  transition: none;
+  text-wrap: normal;
+}
+
+/* Empty caption placeholder sits in exact reading coordinates */
+.memory-lines.is-empty {
+  cursor: text;
+  min-height: 1.75em;
+}
+
+.memory-lines.is-empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: 0;
+  left: 14px;
+  color: rgba(244, 241, 234, 0.36);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 520ms var(--ease-fluid) 180ms,
+              color var(--dur-ui) var(--ease-fluid);
+}
+
+body.is-photo-focused .memory-manuscript.is-revealed .memory-lines.is-empty::before,
+.memory-manuscript.is-editing .memory-lines.is-empty::before {
+  opacity: 1;
+}
+
+.memory-manuscript.is-editing .memory-lines.is-empty::before {
+  transition-delay: 0ms;
+  color: rgba(244, 241, 234, 0.34);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .memory-manuscript.is-empty-note:not(.is-editing):hover .memory-lines.is-empty,
+  .memory-manuscript:not(.is-editing) .memory-lines.is-empty:hover {
+    border-left-color: rgba(230, 193, 122, 0.45);
+  }
+
+  .memory-manuscript.is-empty-note:not(.is-editing):hover .memory-lines.is-empty::before,
+  .memory-manuscript:not(.is-editing) .memory-lines.is-empty:hover::before {
+    color: rgba(244, 241, 234, 0.68);
+  }
+}
+
+/* Instant reveal after exiting inline edit so freshly edited prose settles cleanly */
+.memory-manuscript.is-instant .memory-en-meta,
+.memory-manuscript.is-instant .memory-heading-row,
+.memory-manuscript.is-instant .memory-captured-row,
+.memory-manuscript.is-instant .memory-line,
+.memory-manuscript.is-instant .memory-lines.is-empty::before,
+.memory-manuscript.is-instant .memory-actions {
+  transition-duration: 160ms;
+  transition-delay: 0ms;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .memory-actions {
@@ -964,12 +1288,20 @@ body.is-photo-focused .brand-subtitle {
     transform-origin: top left;
   }
 
+  .album-popover {
+    left: auto;
+    right: 0;
+    transform-origin: top right;
+  }
+
   .memory-manuscript {
     left: 16px;
     right: 16px;
     top: auto;
     bottom: 16px;
     max-width: none;
+    max-height: 54dvh;
+    overflow-y: auto;
     transform: translate3d(0, 16px, 0);
     background: rgba(8, 12, 20, 0.84);
     border: 1px solid var(--border-subtle);
@@ -994,15 +1326,30 @@ body.is-photo-focused .brand-subtitle {
     font-size: 1.35rem;
   }
 
+  .memory-captured-row {
+    margin-top: 6px;
+  }
+
+  .memory-captured-at {
+    font-size: 0.82rem;
+  }
+
   .memory-lines {
     margin-top: 12px;
     gap: 6px;
     max-width: none;
-  }
-
-  .memory-line {
     font-size: 0.95rem;
     line-height: 1.6;
+    margin-left: -10px;
+    padding-left: 9px;
+  }
+
+  .memory-lines.is-empty::before {
+    left: 9px;
+  }
+
+  .memory-manuscript.is-editing .memory-lines {
+    max-height: 26dvh;
   }
 
   .memory-actions {
@@ -1031,7 +1378,10 @@ body.is-photo-focused .brand-subtitle {
   .memory-manuscript,
   .memory-en-meta,
   .memory-heading-row,
+  .memory-captured-row,
   .memory-line,
+  .memory-edit-whisper,
+  .memory-done-whisper,
   .memory-actions,
   .hud-btn,
   .active-slice-pill,

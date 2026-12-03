@@ -93,31 +93,139 @@
         复位视角
       </button>
 
-      <label class="hud-btn hud-upload-label" for="photo-upload-input" tabindex="0" role="button">
-        导入相片
-      </label>
-      <input
-        type="file"
-        id="photo-upload-input"
-        accept="image/*"
-        multiple
-        hidden
-      />
+      <!-- Photo Import + Portable Notes Sidecar Capsule -->
+      <div class="album-capsule-wrap">
+        <div class="music-capsule album-capsule">
+          <label class="music-toggle-btn hud-upload-label" for="photo-upload-input" tabindex="0" role="button">
+            导入相片
+          </label>
+          <button
+            type="button"
+            class="music-menu-btn"
+            id="btn-album-menu"
+            aria-expanded="false"
+            aria-controls="album-popover"
+            aria-label="展开文件夹导入与手记迁移菜单"
+            title="选择文件夹或备份/迁移回忆手记"
+          >
+            手记
+          </button>
+        </div>
+
+        <input
+          type="file"
+          id="photo-upload-input"
+          accept="image/*"
+          multiple
+          hidden
+        />
+        <input
+          type="file"
+          id="folder-upload-input"
+          accept="image/*"
+          webkitdirectory
+          directory
+          multiple
+          hidden
+        />
+        <input
+          type="file"
+          id="notes-import-input"
+          accept=".json,application/json"
+          hidden
+        />
+
+        <!-- Album Folder & Portable Notes Popover -->
+        <div class="music-popover album-popover" id="album-popover" aria-hidden="true">
+          <div class="popover-head">
+            <span class="popover-title">影像与手记匣</span>
+            <span class="notes-count-badge" id="notes-count-badge">0 条手记</span>
+          </div>
+
+          <div class="album-popover-actions">
+            <label class="album-popover-item" for="folder-upload-input" tabindex="0" role="button">
+              <span class="album-item-title">导入本地文件夹</span>
+              <span class="album-item-desc">原图只读不修改，自动读取拍摄时间</span>
+            </label>
+
+            <button type="button" class="album-popover-item" id="btn-notes-export">
+              <span class="album-item-title">导出手记备份 (.json)</span>
+              <span class="album-item-desc">保存 album-notes.json，方便跨设备迁移</span>
+            </button>
+
+            <label class="album-popover-item" for="notes-import-input" tabindex="0" role="button">
+              <span class="album-item-title">导入手记恢复 (.json)</span>
+              <span class="album-item-desc">按相片内容指纹自动重新建立关联</span>
+            </label>
+          </div>
+
+          <div class="popover-curated-tip">
+            <p class="tip-heading" id="notes-storage-status">正在检测手记存储模式…</p>
+            <p class="tip-list">
+              所有文字独立保存在伴生数据中，绝不改动原始相片；迁移时只需带上 <code>album-notes.json</code>。
+            </p>
+          </div>
+        </div>
+      </div>
     </nav>
   </header>
 
   <!-- Right-Side Memory Manuscript (Shown beside the off-center zoomed 3D photo) -->
   <aside class="memory-manuscript" id="focus-panel" aria-live="polite" aria-hidden="true">
-    <div class="memory-inner">
-      <p class="memory-en-meta" id="focus-en-meta" lang="en">Memory Fragment · I</p>
-
-      <div class="memory-heading-row">
-        <span class="memory-index" id="focus-index">01 / 78</span>
-        <h2 class="memory-title" id="focus-title">雪线之上的静默</h2>
+    <div class="memory-inner" id="focus-inner">
+      <div class="memory-top-row">
+        <p class="memory-en-meta" id="focus-en-meta" lang="en">Memory Fragment · I</p>
+        <div class="memory-edit-slot">
+          <span class="memory-save-state" id="focus-save-state" aria-live="polite"></span>
+          <button
+            type="button"
+            class="memory-edit-whisper"
+            id="btn-focus-edit"
+            aria-label="修改这段回忆文字"
+            title="原地修改文字（亦可直接双击正文）"
+            hidden
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+            <span>修改</span>
+          </button>
+          <button
+            type="button"
+            class="memory-done-whisper"
+            id="btn-focus-edit-done"
+            aria-label="完成修改"
+            title="完成修改（Esc 或 ⌘/Ctrl + Enter）"
+            hidden
+          >
+            完成
+          </button>
+        </div>
       </div>
 
-      <!-- Line-by-line gradient reveal prose -->
-      <div class="memory-lines" id="focus-lines"></div>
+      <div class="memory-heading-row" id="focus-heading-row">
+        <span class="memory-index" id="focus-index">01 / 78</span>
+        <h2
+          class="memory-title"
+          id="focus-title"
+          data-placeholder="写下标题（可选）"
+          spellcheck="false"
+        >雪线之上的静默</h2>
+      </div>
+
+      <!-- EXIF capture timestamp (rendered strictly when photo contains recorded time) -->
+      <div class="memory-captured-row" id="focus-captured-row" hidden>
+        <time class="memory-captured-at" id="focus-captured-at"></time>
+      </div>
+
+      <!-- In-place readable & editable manuscript prose -->
+      <div
+        class="memory-lines"
+        id="focus-lines"
+        data-placeholder="轻点此处，写下这一刻的记忆…"
+        spellcheck="false"
+      ></div>
 
       <div class="memory-actions">
         <button type="button" class="memory-nav-btn" id="btn-focus-prev" aria-label="上一张回忆">
@@ -177,14 +285,17 @@
   <!-- Toast feedback -->
   <div class="status-toast" id="status-toast" role="status" aria-live="polite"></div>
 
-  <!-- Local Vendor Libraries, Photo Catalog, Inline Photo Manifest & Music Playlist -->
+  <!-- Local Vendor Libraries, Photo Catalog, Inline Photo Manifest, Portable Notes & Music Playlist -->
   <script src="./vendor/three.global.min.js"></script>
   <script src="./vendor/gsap.min.js"></script>
   <script src="./assets/photos-catalog.js"></script>
   <script src="./assets/photos-inline.js"></script>
+  <script src="./assets/album-notes.js"></script>
   <script src="./music/playlist.js"></script>
 
   <!-- Modular Application Scripts -->
+  <script src="./js/exif.js"></script>
+  <script src="./js/notes.js"></script>
   <script src="./js/photos.js"></script>
   <script src="./js/audio.js"></script>
   <script src="./js/starfield.js"></script>

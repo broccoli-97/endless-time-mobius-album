@@ -39,9 +39,9 @@ This skill lets any AI agent install **Endless Time (莫比乌斯星环影像志
 
    What `setup_album.py` automatically handles:
    - Clones `broccoli-97/endless-time-mobius-album` (or downloads the GitHub tarball if `git` is unavailable) when `--dest` does not yet contain the project.
-   - Recursively scans `<PHOTOS_DIR>` (skipping hidden files), converts `.heic`/`.heif`/`.tiff` and downscales oversized photos (`> 4 MB`) on macOS, and evenly samples up to 78 photos to fit the 78-slice 3D Möbius sculpture.
-   - Generates `assets/photos-catalog.js` (titles + poetic Chinese memory lines) and `assets/photos-inline.js` (offline `file://` Base64 fallback when total photo size `<= 20 MB`).
-   - Starts a detached local HTTP server (`127.0.0.1:8080`, auto-probing free ports), verifies `HTTP 200` on `/index.html`, opens the browser, and exits cleanly with the URL and PID.
+   - Recursively scans `<PHOTOS_DIR>` (skipping hidden files), extracts genuine EXIF capture timestamps (pure Python for JPEG/TIFF/PNG/WebP/HEIF + macOS `sips` for HEIC/TIFF) and SHA-256 content fingerprints from the untouched original files, converts `.heic`/`.heif`/`.tiff` and downscales oversized photos (`> 4 MB`) on macOS, and evenly samples up to 78 photos to fit the 78-slice 3D Möbius sculpture.
+   - Generates `assets/photos-catalog.js` (with `id`, `sourceFile`, `capturedAt`, and clean empty captions ready for in-place writing) and `assets/photos-inline.js` (offline `file://` Base64 fallback when total photo size `<= 20 MB`), while preserving existing `assets/album-notes.json` and auto-merging `<PHOTOS_DIR>/album-notes.json` if present.
+   - Starts a detached stdlib local HTTP server (`127.0.0.1:8080`, auto-probing free ports) with built-in real-time `GET/POST /api/notes` atomic persistence to `assets/album-notes.json` (and `assets/album-notes.js`), verifies `HTTP 200` on `/index.html`, opens the browser, and exits cleanly with the URL and PID.
 
 3. **Verify & report to the user**:
    - Confirm command exit code `0` and that stdout contains `[ready] Endless Time is running at: http://127.0.0.1:<PORT>`.
@@ -49,8 +49,13 @@ This skill lets any AI agent install **Endless Time (莫比乌斯星环影像志
 
 ## Optional Follow-Ups (Only if User Requests)
 
-- **Customize titles / captions**: Edit `<DEST>/assets/photos-catalog.js` (`window.ALBUM_PHOTO_CATALOG` array items with `file`, `enMeta`, `title`, `lines`) and refresh the page.
+- **Write & edit notes in place**: Focus any custom photo and click the right-side area to write directly; for photos that already have text, hover the right-side text to reveal 「修改」 or double-click any title/line (or press `E`) to edit seamlessly in place. Edits auto-save in real time to `<DEST>/assets/album-notes.json` without modifying photo files.
+- **Migrate or back up notes**: Copy `<DEST>/assets/album-notes.json` (or use in-page「手记 → 导出手记备份」) alongside your photo folder — re-importing via `setup_album.py` or「手记 → 导入手记恢复」automatically re-links notes by SHA-256 photo content hash (custom sidecar path also supported via `--notes-file`).
 - **Customize background music**: Put `.mp3`/`.flac`/`.wav`/`.m4a` files in `<DEST>/music/` and add entries to `<DEST>/music/playlist.js` (or use the in-page「歌单 → 导入音乐」button).
+- **Serve without re-importing**:
+  ```bash
+  python3 "<DEST>/skills/mobius-album-installer/scripts/setup_album.py" --serve-only --dest "<DEST>" --port 8080
+  ```
 - **Stop the background server**:
   ```bash
   python3 "<DEST>/skills/mobius-album-installer/scripts/setup_album.py" --stop --dest "<DEST>"

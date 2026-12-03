@@ -6,9 +6,14 @@
 (function () {
   'use strict';
 
+  const MAX_CUSTOM_PHOTOS = 78;
+  const SUPPORTED_EXT_RE = /\.(?:jpe?g|png|webp|gif|avif|bmp)$/i;
+
   const DEFAULT_CATALOG = [
     {
+      id: 'sha256:d625aa17fca48e016463cc0b',
       file: '01.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · I — 4,800m Pass',
       title: '雪线之上的静默',
       lines: [
@@ -19,7 +24,9 @@
       ]
     },
     {
+      id: 'sha256:aa1e3083928ec322e2685963',
       file: '02.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · II — Misty Coast',
       title: '雾海浮木',
       lines: [
@@ -30,7 +37,9 @@
       ]
     },
     {
+      id: 'sha256:b0f336d0915ca66402732afb',
       file: '03.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · III — Pine Overlook',
       title: '松林与远湾',
       lines: [
@@ -41,7 +50,9 @@
       ]
     },
     {
+      id: 'sha256:1275a3b3e57403aba674b145',
       file: '04.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · IV — Above the Clouds',
       title: '云端山脊',
       lines: [
@@ -52,7 +63,9 @@
       ]
     },
     {
+      id: 'sha256:085992e93f29b375b28197bb',
       file: '05.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · V — Hidden Ravine',
       title: '幽谷白练',
       lines: [
@@ -63,7 +76,9 @@
       ]
     },
     {
+      id: 'sha256:bc828752686bdf10f4678794',
       file: '06.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · VI — Dawn Estuary',
       title: '薄雾河湾',
       lines: [
@@ -74,7 +89,9 @@
       ]
     },
     {
+      id: 'sha256:c512de6e5b88e0804ce730c4',
       file: '07.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · VII — Summer Brook',
       title: '盛夏溪涧',
       lines: [
@@ -85,7 +102,9 @@
       ]
     },
     {
+      id: 'sha256:f4ba649fe2873965c124506a',
       file: '08.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · VIII — Golden Hour',
       title: '逆光金色时刻',
       lines: [
@@ -96,7 +115,9 @@
       ]
     },
     {
+      id: 'sha256:096c422317b3c6c5efc4192e',
       file: '09.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · IX — Old Cabin',
       title: '旧木屋与单车',
       lines: [
@@ -107,7 +128,9 @@
       ]
     },
     {
+      id: 'sha256:d1557162e3b1d3d5f877ec67',
       file: '10.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · X — Southern Breeze',
       title: '晴空鸡蛋花',
       lines: [
@@ -118,7 +141,9 @@
       ]
     },
     {
+      id: 'sha256:8e771599ad64fb39735abf8c',
       file: '11.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · XI — Quiet Studio',
       title: '极简桌面秩序',
       lines: [
@@ -129,7 +154,9 @@
       ]
     },
     {
+      id: 'sha256:f1397e32630fc9d4608f0619',
       file: '12.jpg',
+      capturedAt: null,
       enMeta: 'Memory Fragment · XII — Endless Loop',
       title: '时间的螺旋',
       lines: [
@@ -140,6 +167,32 @@
       ]
     }
   ];
+
+  function cleanFileStem(pathStr) {
+    if (!pathStr || typeof pathStr !== 'string') return '';
+    const base = pathStr.split('/').pop() || pathStr;
+    return base.replace(/\.[^/.]+$/, '').trim();
+  }
+
+  function naturalCompare(a, b) {
+    return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  }
+
+  function sampleEvenly(items, limit) {
+    if (items.length <= limit) return items;
+    if (limit <= 1) return items.slice(0, 1);
+    const step = (items.length - 1) / (limit - 1);
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < limit; i++) {
+      const idx = Math.round(i * step);
+      if (!seen.has(idx)) {
+        seen.add(idx);
+        out.push(items[idx]);
+      }
+    }
+    return out;
+  }
 
   function loadImageElement(src) {
     return new Promise((resolve, reject) => {
@@ -229,6 +282,32 @@
     }
   }
 
+  async function probeCatalogMetadata(src, inlineSrc, needHash, needExif) {
+    if (!window.AlbumExif || (!needHash && !needExif)) {
+      return { id: null, capturedAt: null };
+    }
+    let buf = null;
+    if (window.location.protocol !== 'file:') {
+      try {
+        const res = await fetch(src);
+        if (res.ok) {
+          buf = await res.arrayBuffer();
+        }
+      } catch (_err) {
+        buf = null;
+      }
+    }
+    if (!buf && inlineSrc) {
+      buf = window.AlbumExif.dataUrlToArrayBuffer(inlineSrc);
+    }
+    if (!buf) {
+      return { id: null, capturedAt: null };
+    }
+    const id = needHash ? await window.AlbumExif.hashBuffer(buf) : null;
+    const capturedAt = needExif ? window.AlbumExif.extractCapturedAtFromBuffer(buf) : null;
+    return { id, capturedAt };
+  }
+
   async function loadDefaultAlbum(renderer) {
     await waitForFontsReady();
     const inlineMap = window.ALBUM_INLINE_PHOTOS || {};
@@ -245,7 +324,8 @@
           .split('/')
           .map(encodeURIComponent)
           .join('/');
-        const primarySrc = isFileProtocol && inlineSrc ? inlineSrc : `./assets/photos/${encodedFile}`;
+        const httpSrc = `./assets/photos/${encodedFile}`;
+        const primarySrc = isFileProtocol && inlineSrc ? inlineSrc : httpSrc;
         let img;
         try {
           try {
@@ -261,12 +341,40 @@
           console.warn(`Skipped unreadable photo "${item.file}":`, err);
           return null;
         }
+
+        const needHash = !item.id;
+        const needExif = item.capturedAt === undefined;
+        let resolvedId = item.id || null;
+        let resolvedCapturedAt =
+          item.capturedAt !== undefined && window.AlbumExif
+            ? window.AlbumExif.normalizeDateString(item.capturedAt)
+            : null;
+
+        if (needHash || needExif) {
+          const probed = await probeCatalogMetadata(httpSrc, inlineSrc, needHash, needExif);
+          if (!resolvedId && probed.id) resolvedId = probed.id;
+          if (needExif && probed.capturedAt) resolvedCapturedAt = probed.capturedAt;
+        }
+
+        const defaultTitle = typeof item.title === 'string' ? item.title : '';
+        const defaultLines = Array.isArray(item.lines) ? item.lines.slice() : [];
+        const isCustom = Boolean(item.isCustom);
+
         const tag = `Endless Time  No. ${String(idx + 1).padStart(2, '0')}`;
         const texture = buildFramedTexture(img, renderer, tag);
         return {
-          enMeta: item.enMeta,
-          title: item.title,
-          lines: item.lines,
+          id: resolvedId || `catalog:${item.file || idx + 1}`,
+          file: item.file || '',
+          sourceFile: item.sourceFile || item.file || '',
+          sourceName: cleanFileStem(item.sourceFile || item.file || ''),
+          isCustom,
+          capturedAt: resolvedCapturedAt,
+          enMeta: item.enMeta || `Memory Fragment · No. ${String(idx + 1).padStart(2, '0')}`,
+          defaultTitle,
+          defaultLines,
+          title: defaultTitle,
+          lines: defaultLines.slice(),
+          hasSavedNote: false,
           texture
         };
       })
@@ -277,40 +385,84 @@
       throw new Error('No readable photos found in catalog');
     }
 
+    if (window.AlbumNotes) {
+      window.AlbumNotes.applyNotesToEntries(entries);
+    }
+
     return entries;
   }
 
   async function loadUserFiles(fileList, renderer) {
     await waitForFontsReady();
-    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
-    if (!files.length) return null;
+    const rawFiles = Array.from(fileList).filter((f) => {
+      if (!f || !f.name) return false;
+      if (f.name.startsWith('.') || f.name.startsWith('._')) return false;
+      return (f.type && f.type.startsWith('image/')) || SUPPORTED_EXT_RE.test(f.name);
+    });
+    if (!rawFiles.length) return null;
 
-    const entries = await Promise.all(
-      files.map(async (file, idx) => {
+    rawFiles.sort((a, b) =>
+      naturalCompare(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name)
+    );
+
+    const selectedFiles = sampleEvenly(rawFiles, MAX_CUSTOM_PHOTOS);
+
+    const loaded = await Promise.all(
+      selectedFiles.map(async (file, idx) => {
         const objectUrl = URL.createObjectURL(file);
         try {
-          const img = await loadImageElement(objectUrl);
-          const cleanName = file.name.replace(/\.[^/.]+$/, '') || `私藏光影 ${idx + 1}`;
+          const [img, buf] = await Promise.all([
+            loadImageElement(objectUrl),
+            file.arrayBuffer().catch(() => null)
+          ]);
+
+          const relPath = file.webkitRelativePath || file.name;
+          const cleanName = cleanFileStem(file.name);
           const numStr = String(idx + 1).padStart(2, '0');
           const tag = `Endless Time  No. ${numStr}`;
           const texture = buildFramedTexture(img, renderer, tag);
+
+          const id =
+            buf && window.AlbumExif
+              ? await window.AlbumExif.hashBuffer(buf)
+              : `local:${relPath}:${file.size}`;
+          const capturedAt =
+            buf && window.AlbumExif
+              ? window.AlbumExif.extractCapturedAtFromBuffer(buf)
+              : null;
+
           return {
+            id,
+            file: file.name,
+            sourceFile: relPath,
+            sourceName: cleanName,
+            isCustom: true,
+            capturedAt,
             enMeta: `Personal Memory · No. ${numStr}`,
-            title: cleanName,
-            lines: [
-              '按下快门的那一刻，光影便在星环上留下了坐标，',
-              '有些画面当时只觉得寻常，回看却盛满温度。',
-              '任凭岁月沿着莫比乌斯环静静流转，',
-              '这一帧属于你的故事，始终在星光深处闪耀。'
-            ],
+            defaultTitle: '',
+            defaultLines: [],
+            title: '',
+            lines: [],
+            hasSavedNote: false,
             texture
           };
+        } catch (err) {
+          console.warn(`Skipped unreadable user photo "${file.name}":`, err);
+          return null;
         } finally {
           URL.revokeObjectURL(objectUrl);
         }
       })
     );
 
+    const entries = loaded.filter(Boolean);
+    if (!entries.length) return null;
+
+    if (window.AlbumNotes) {
+      window.AlbumNotes.applyNotesToEntries(entries);
+    }
+
+    entries.totalSourceCount = rawFiles.length;
     return entries;
   }
 
